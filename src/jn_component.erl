@@ -13,8 +13,8 @@
 
 -define(SERVER, ?MODULE).
 
-%%-import(config).
-%%-import(file).
+-import(config).
+-import(file).
 
 -include_lib("exmpp/include/exmpp.hrl").
 -include_lib("exmpp/include/exmpp_client.hrl").
@@ -47,21 +47,21 @@ init([CFile]) ->
 	case file:consult(CFile) of
 		{ok, Cfg} ->
 			?INFO_MSG("Loading Config...~n",[]),
-			init(   get(jid, Cfg),
-                    get(pass, Cfg),
-                    get(server, Cfg),
-                    get(port, Cfg),
-                    get(public_ip, Cfg),
-                    get(channel_timeout, Cfg),
-                    get(whitelist, Cfg),
-                    get(max_per_period, Cfg),
-                    get(period_seconds, Cfg),
-                    get(init_port, Cfg),
-                    get(end_port, Cfg),
+			init(                   get(jid, Cfg),
+                                get(pass, Cfg),
+                                get(server, Cfg),
+                                get(port, Cfg),
+                                get(public_ip, Cfg),
+                                get(channel_timeout, Cfg),
+                                get(whitelist, Cfg),
+                                get(max_per_period, Cfg),
+                                get(period_seconds, Cfg),
+                                get(init_port, Cfg),
+                                get(end_port, Cfg),
 			        get(handler, Cfg));
 		_ -> 	
-			?INFO_MSG("Invalid Config File[~p] ~n",[filename:absname("")]),
-			{error, config_missing}
+				?INFO_MSG("Invalid Config File[~p] ~n",[filename:absname("")]),
+				{error, config_missing}
 	end.
 
 init(JID, Pass, Server, Port, PubIP, ChannelTimeout, WhiteDomain, MaxPerPeriod, PeriodSeconds, InitPort, EndPort, Handler) ->
@@ -78,7 +78,7 @@ init(JID, Pass, Server, Port, PubIP, ChannelTimeout, WhiteDomain, MaxPerPeriod, 
     ChannelMonitor = scheduleChannelPurge(5000, [], ChannelTimeout),
     PortMonitor = schedulePortMonitor(InitPort, EndPort),
     {_, XmppCom} = make_connection(JID, Pass, Server, Port),
-    {ok, #state{xmppCom=XmppCom, jid=JID, pass=Pass, server=Server, port=Port, pubIP=PubIP, channelTimeout=ChannelTimeout, channelMonitor=ChannelMonitor, whiteDomain=[list_to_binary(S) || S <- string:tokens(WhiteDomain, ",")], maxPerPeriod=MaxPerPeriod, periodSeconds=PeriodSeconds, portMonitor=PortMonitor, handler=Handler}}.
+    {ok, #state{xmppCom=XmppCom, jid=JID, pass=Pass, server=Server, port=Port, pubIP=PubIP, channelMonitor=ChannelMonitor, whiteDomain=[list_to_binary(S) || S <- string:tokens(WhiteDomain, ",")], maxPerPeriod=MaxPerPeriod, periodSeconds=PeriodSeconds, portMonitor=PortMonitor, handler=Handler}}.
 
 %%--------------------------------------------------------------------
 %% Function: handle_info(Info, State) -> {noreply, State} |
@@ -86,39 +86,38 @@ init(JID, Pass, Server, Port, PubIP, ChannelTimeout, WhiteDomain, MaxPerPeriod, 
 %%                                       {stop, Reason, State}
 %% Description: Handling all non call/cast messages
 %%--------------------------------------------------------------------
-handle_info(#received_packet{packet_type=iq, type_attr=Type, raw_packet=IQ, from=From}=IQx, #state{handler=Handler}=State) ->
-	?INFO_MSG("Handle Info: ~p~n~p~n", [IQx, State]),
-	spawn(Handler, pre_process_iq, [Type, IQ, From, State]),
+handle_info(#received_packet{packet_type=iq, type_attr=Type, raw_packet=IQ, from=From}, #state{handler=Handler}=State) ->
+  	spawn(Handler, pre_process_iq, [Type, IQ, From, State]),
 	{noreply, State};
 
 handle_info({notify_channel, ID, User, Event, Time}, #state{handler=Handler}=State) ->
-    spawn(Handler, notify_channel, [ID, User, Event, Time, State]),
-    {noreply, State};
+        spawn(Handler, notify_channel, [ID, User, Event, Time, State]),
+        {noreply, State};
 
 handle_info({_, tcp_closed}, #state{jid=JID, server=Server, pass=Pass, port=Port}=State) ->
-	?INFO_MSG("Connection Closed-tcp_closed. Trying to Reconnect...~n", []),
-	{_, NewXmppCom} = make_connection(JID, Pass, Server, Port),
-	?INFO_MSG("Reconnected.~n", []),
-	{noreply, State#state{xmppCom=NewXmppCom}};
+  ?INFO_MSG("Connection Closed. Trying to Reconnect...~n", []),
+  {_, NewXmppCom} = make_connection(JID, Pass, Server, Port),
+  ?INFO_MSG("Reconnected.~n", []),
+  {noreply, State#state{xmppCom=NewXmppCom}};
 
 handle_info({_,{bad_return_value, _}}, #state{jid=JID, server=Server, pass=Pass, port=Port}=State) ->
-	?INFO_MSG("Connection Closed-bad_return_value. Trying to Reconnect...~n", []),
-	{_, NewXmppCom} = make_connection(JID, Pass, Server, Port),
-	?INFO_MSG("Reconnected.~n", []),
-	{noreply, State#state{xmppCom=NewXmppCom}};
+  ?INFO_MSG("Connection Closed. Trying to Reconnect...~n", []),
+  {_, NewXmppCom} = make_connection(JID, Pass, Server, Port),
+  ?INFO_MSG("Reconnected.~n", []),
+  {noreply, State#state{xmppCom=NewXmppCom}};
 
 handle_info(stop, #state{xmppCom=XmppCom}=State) ->
-	?INFO_MSG("Component Stopped.~n",[]),
-	exmpp_component:stop(XmppCom),
-	{noreply, State};
+  ?INFO_MSG("Component Stopped.~n",[]),
+  exmpp_component:stop(XmppCom),
+  {noreply, State};
 
 handle_info({get_active, _}=S,  #state{channelMonitor=ChannelMonitor}=State) ->
-	ChannelMonitor ! S,
-	{noreply, State};
+  ChannelMonitor ! S,
+  {noreply, State};
 
 handle_info(Record, State) -> 
-	?INFO_MSG("Unknown Info Request: ~p~n~p~n", [Record, State]),
-	{noreply, State}.
+  ?INFO_MSG("Unknown Info Request: ~p~n", [Record]),
+  {noreply, State}.
 
 %%--------------------------------------------------------------------
 %% Function: handle_cast(Msg, State) -> {noreply, State} |
@@ -243,9 +242,9 @@ pull_port(#port_mgr{minPort=InitPort, maxPort=EndPort, port=P}) ->
 
 check_relay(#relay{pid= PID, user=U, id=ID, creationTime=CT}, Timeout) ->
 	{TL, TR, NP} = gen_server:call(PID, get_timestamp),	
-	DeltaL = timer:now_diff(erlang:timestamp(), TL)/1000,
+	DeltaL = timer:now_diff(now(), TL)/1000,
 	UsedL =  timer:now_diff(TL, CT),
-	DeltaR = timer:now_diff(erlang:timestamp(), TR)/1000,
+	DeltaR = timer:now_diff(now(), TR)/1000,
         UsedR =  timer:now_diff(TR, CT),
 	Used = bigger(UsedL, UsedR),
 	if

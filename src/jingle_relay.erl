@@ -12,10 +12,8 @@
 
 -behaviour(gen_server).
 
-%%-define(INFO_MSG(M, P), lager:info(M, P)).
-%%-define(ERROR_MSG(M, P), lager:error(M, P)). 
--define(INFO_MSG(Format, Args), io:format(Format, Args)).
--define(ERROR_MSG(Format, Args),io:format(Format, Args)).
+-define(INFO_MSG(M, P), lager:info(M, P)).
+-define(ERROR_MSG(M, P), lager:error(M, P)).
 
 %% API
 -export([start/2, start_link/2]).
@@ -52,7 +50,7 @@ init([Port1, Port2], T) ->
 	  gen_udp:open(Port2+1, ?SOCKOPTS)} of
 	{{ok, Local_Sock}, {ok, Local_Sock_C}, {ok, Remote_Sock}, {ok, Remote_Sock_C}} ->
 	    ?INFO_MSG("relay started at ~p and ~p", [Port1, Port2]),
-	    {ok, #state{local_sock = Local_Sock, local_sock_c = Local_Sock_C, remote_sock = Remote_Sock, remote_sock_c = Remote_Sock_C, lastTimestamp_local = erlang:timestamp(), lastTimestamp_remote = erlang:timestamp(), npackets=0}};
+	    {ok, #state{local_sock = Local_Sock, local_sock_c = Local_Sock_C, remote_sock = Remote_Sock, remote_sock_c = Remote_Sock_C, lastTimestamp_local = now(), lastTimestamp_remote = now(), npackets=0}};
 	Errs ->
 	    ?ERROR_MSG("unable to open port: ~p", [Errs]),
 	    init([Port1, Port2], T-1)
@@ -73,9 +71,9 @@ handle_info({udp, Sock, SrcIP, SrcPort, Data},
 	case State#state.last_recv_remote of
 			{DstIP, DstPort} ->
 	    			send(State#state.remote_sock, DstIP, DstPort, Data),
-				{noreply, State#state{last_recv_local = {SrcIP, SrcPort}, lastTimestamp_local= erlang:timestamp(), npackets=NPackets+1}};
+				{noreply, State#state{last_recv_local = {SrcIP, SrcPort}, lastTimestamp_local= now(), npackets=NPackets+1}};
 			_ ->
-				{noreply, State#state{last_recv_local = {SrcIP, SrcPort}, lastTimestamp_local= erlang:timestamp(), npackets=NPackets+1}}
+				{noreply, State#state{last_recv_local = {SrcIP, SrcPort}, lastTimestamp_local= now(), npackets=NPackets+1}}
     	end;
 
 handle_info({udp, Sock, SrcIP, SrcPort, Data},
@@ -84,9 +82,9 @@ handle_info({udp, Sock, SrcIP, SrcPort, Data},
 	case State#state.last_recv_local of
 		{DstIP, DstPort} ->
 	   		send(State#state.local_sock, DstIP, DstPort, Data),
-			{noreply, State#state{last_recv_remote = {SrcIP, SrcPort}, lastTimestamp_remote = erlang:timestamp(), npackets=NPackets+1}};
+			{noreply, State#state{last_recv_remote = {SrcIP, SrcPort}, lastTimestamp_remote = now(), npackets=NPackets+1}};
 		_ ->
-		        {noreply, State#state{last_recv_remote = {SrcIP, SrcPort}, lastTimestamp_remote = erlang:timestamp(), npackets=NPackets+1}}
+		        {noreply, State#state{last_recv_remote = {SrcIP, SrcPort}, lastTimestamp_remote = now(), npackets=NPackets+1}}
     	end;
 
 handle_info({udp, Sock, SrcIP, SrcPort, Data},
@@ -98,7 +96,7 @@ handle_info({udp, Sock, SrcIP, SrcPort, Data},
 	_ ->
 	    ok
         end,
-        {noreply, State#state{last_recv_local_c = {SrcIP, SrcPort}, lastTimestamp_local = erlang:timestamp()}};
+        {noreply, State#state{last_recv_local_c = {SrcIP, SrcPort}, lastTimestamp_local = now()}};
 
 handle_info({udp, Sock, SrcIP, SrcPort, Data},
 	    #state{remote_sock_c = Sock} = State) ->
@@ -109,7 +107,7 @@ handle_info({udp, Sock, SrcIP, SrcPort, Data},
 		_ ->
 		ok
     	end,
-        {noreply, State#state{last_recv_remote_c = {SrcIP, SrcPort}, lastTimestamp_remote= erlang:timestamp()}};
+        {noreply, State#state{last_recv_remote_c = {SrcIP, SrcPort}, lastTimestamp_remote= now()}};
 
 handle_info({redirect_remote, Username, Host, Port}, #state{remote_sock = Sock, remote_sock_c= _Sock_c} = State) ->
     IPort = list_to_integer(binary_to_list(Port)),

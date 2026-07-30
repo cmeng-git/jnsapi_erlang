@@ -30,7 +30,7 @@ init() ->
                         [{attributes, record_info(fields, monitor)}]).
 
 accept(N=#monitor{}, C, Max) ->
-        update_node(N, erlang:timestamp(), C),
+        update_node(N, now(), C),
         if C > Max -> 
                 false;
         true ->
@@ -45,7 +45,7 @@ accept(Id, Max, Period) ->
         _ ->
                 Timestamp=N#monitor.timestamp,
         	Counter=N#monitor.counter+1,
-                D = to_mile(timer:now_diff(erlang:timestamp(),Timestamp)),
+                D = to_mile(timer:now_diff(now(),Timestamp)),
 		if D > Period ->
                         NC = reset_counter(D, Counter, Max, Period),
                         ?INFO_MSG("Monitor Counter Updated: from ~p to ~p", [Counter, NC]),
@@ -81,7 +81,7 @@ get_node(Id) ->
 	end.
 
 add_node(Node_id) ->
-	N = #monitor{id=Node_id, counter=0, timestamp = erlang:timestamp()},
+	N = #monitor{id=Node_id, counter=0, timestamp = now()},
 	case mnesia:dirty_write(monitor,N) of
 	{'EXIT', _Reason} ->
 		?ERROR_MSG("Found no session for ~s",[id]);
