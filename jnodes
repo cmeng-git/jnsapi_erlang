@@ -1,0 +1,134 @@
+#! /bin/sh
+#
+# INIT script for Jingle Nodes
+# Version: 1.0  01-May-2010  cmeng.gm@gmail.com
+#
+### BEGIN INIT INFO
+# Provides:          Jingle-Nodes
+# Required-Start:    $local_fs $remote_fs
+# Required-Stop:     $local_fs $remote_fs
+# Default-Start:     2 3 4 5
+# Default-Stop:      0 1 6
+# Short-Description: jingle Nodes Relay support for ejabberd
+# Description:       Start and stop jingle-nodes service for ejabberd
+### END INIT INFO
+
+# Modified for Debian GNU/Linux by cmeng
+# . /etc/rc.d/init.d/functions  # uncomment/modify for your killproc
+
+### must update this path actual beam directory
+JN_PATH=/usr/local/lib/jnsapi_erlang
+ERL_CALL=/usr/lib/erlang/bin/erl_call
+APP_JN=$JN_PATH/ebin/app_jn_component.beam
+JNODES=JingleNodes
+HOSTNAME=`hostname`
+
+### must export HOME for each individual system
+test -f $APP_JN || { echo "Error: $APP_JN not found!"; exit 1; }
+
+start()
+{
+    erl -sname $JNODES -pa deps/*/ebin -pa ebin/ -s app_jn_component -detached -noinput -noshell -env ERL_MAX_PORTS 65000
+    sleep 1
+}
+
+stop()
+{
+    $ERL_CALL -sname $JNODES@$HOSTNAME -v -a 'init stop []'
+    sleep 1
+}
+
+live()
+{
+    erl -sname $JNODES -pa deps/*/ebin/ -pa ebin/ -s app_jn_component -setcookie ~/.erlang.cookie
+    sleep 1
+}
+
+status()
+{
+    # erl -sname $JNODES@$HOSTNAME -setcookie ~/.erlang.cookie -noinput -eval "io:format(\"~p~n\", [net_adm:ping($JNODES@$HOSTNAME)]), init:stop()."
+    $ERL_CALL -sname $JNODES@$HOSTNAME -a 'jn_component get_stats'
+}
+
+cd $JN_PATH || exit
+case "$1" in
+  start)
+    printf "Checking $JNODES running status:\n"
+    status
+    if test $? = 0 ; then
+      printf "\n$JNODES already started as $JNODES@$HOSTNAME.\n"
+    else
+      printf "Starting ejabberd $JNODES...\n"
+      start
+	    status
+        if test $? = 0 ; then
+            echo "\n$JNODES starting successful."
+        else
+            echo "\n$JNODES starting failed."
+        fi
+    fi
+    ;;
+
+  live)
+    printf "Checking $JNODES running status:\n"
+    status
+    if test $? = 0 ; then
+      printf "\nalready started as $JNODES@$HOSTNAME.\n"
+    else
+      printf "Starting ejabberd $JNODES live...\n"
+      live
+
+	    status
+        if test $? = 0 ; then
+            echo "\n$JNODES starting successful."
+        else
+            echo "\n$JNODES starting failed."
+        fi
+    fi
+    ;;
+
+  stop)
+    printf "Shutting down ejabberd $JNODES@$HOSTNAME...\n"
+    status
+    if test $? = 0 ; then
+      stop
+    fi
+    echo "\nJingle Nodes Relay has stopped."
+    ;;
+
+  restart)
+    printf "Restarting ejabberd $JNODES@$HOSTNAME...\n"
+    status
+    if test $? = 0 ; then
+      stop
+      start
+      status
+      if test $? = 0 ; then
+        echo "\n$JNODES restarted."
+      else
+        echo "\n$JNODES restarting failed."
+      fi
+    else
+        printf "$JNODES is not running.\n"
+    fi
+    ;;
+
+  status)
+    printf "Checking ejabberd $JNODES status...\n"
+    status
+    if test $? = 0 ; then
+      printf "\n$JNODES is running as $JNODES@$HOSTNAME.\n"
+    else
+      printf "$JNODES has stopped.\n"
+    fi
+    ;;
+
+  *)
+    echo "Jingle Nodes Relay:"
+    echo "Usage: $0 {start|stop|restart|status}"
+    exit 1
+    ;;
+esac
+
+echo "Usage: $0 {start|stop|live|restart|status}"
+exit 0

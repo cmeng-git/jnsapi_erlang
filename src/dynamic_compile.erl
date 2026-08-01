@@ -77,23 +77,23 @@ from_string(CodeStr, CompileFormsOptions) ->
     %%      3. the directories specified using the i option. The directory specified last is searched first.
     %% In this case, #2 is meaningless.
     IncludeSearchPath = ["." | reverse([Dir
-					|| {i, Dir} <- CompileFormsOptions])],
+        || {i, Dir} <- CompileFormsOptions])],
     {RevForms, _OutMacroDict} = scan_and_parse(CodeStr,
-					       Filename, 1, [], InitMD,
-					       IncludeSearchPath),
+        Filename, 1, [], InitMD,
+        IncludeSearchPath),
     Forms = reverse(RevForms),
     %% note: 'binary' is forced as an implicit option, whether it is provided or not.
     case compile:forms(Forms, CompileFormsOptions) of
-      {ok, ModuleName, CompiledCodeBinary}
-	  when is_binary(CompiledCodeBinary) ->
-	  {ModuleName, CompiledCodeBinary};
-      {ok, ModuleName, CompiledCodeBinary, []}
-	  when
-	    is_binary(CompiledCodeBinary) ->  % empty warnings list
-	  {ModuleName, CompiledCodeBinary};
-      {ok, _ModuleName, _CompiledCodeBinary, Warnings} ->
-	  throw({?MODULE, warnings, Warnings});
-      Other -> throw({?MODULE, compile_forms, Other})
+        {ok, ModuleName, CompiledCodeBinary}
+            when is_binary(CompiledCodeBinary) ->
+            {ModuleName, CompiledCodeBinary};
+        {ok, ModuleName, CompiledCodeBinary, []}
+            when
+            is_binary(CompiledCodeBinary) ->  % empty warnings list
+            {ModuleName, CompiledCodeBinary};
+        {ok, _ModuleName, _CompiledCodeBinary, Warnings} ->
+            throw({?MODULE, warnings, Warnings});
+        Other -> throw({?MODULE, compile_forms, Other})
     end.
 
 %%====================================================================
@@ -108,63 +108,63 @@ from_string(CodeStr, CompileFormsOptions) ->
 %%% definitions of) macros before parsing.
 %% returns {ReverseForms, FinalMacroDict}
 scan_and_parse([], _CurrFilename, _CurrLine, RevForms,
-	       MacroDict, _IncludeSearchPath) ->
+    MacroDict, _IncludeSearchPath) ->
     {RevForms, MacroDict};
 scan_and_parse(RemainingText, CurrFilename, CurrLine,
-	       RevForms, MacroDict, IncludeSearchPath) ->
+    RevForms, MacroDict, IncludeSearchPath) ->
     case scanner(RemainingText, CurrLine, MacroDict) of
-      {tokens, NLine, NRemainingText, Toks} ->
-	  {ok, Form} = erl_parse:parse_form(Toks),
-	  scan_and_parse(NRemainingText, CurrFilename, NLine,
-			 [Form | RevForms], MacroDict, IncludeSearchPath);
-      {macro, NLine, NRemainingText, NMacroDict} ->
-	  scan_and_parse(NRemainingText, CurrFilename, NLine,
-			 RevForms, NMacroDict, IncludeSearchPath);
-      {include, NLine, NRemainingText, IncludeFilename} ->
-	  IncludeFileRemainingTextents =
-	      read_include_file(IncludeFilename, IncludeSearchPath),
-	  %%io:format("include file ~p contents: ~n~p~nRemainingText = ~p~n", [IncludeFilename,IncludeFileRemainingTextents, RemainingText]),
-	  %% Modify the FILE macro to reflect the filename
-	  %%IncludeMacroDict = dict:store('FILE', {[],IncludeFilename}, MacroDict),
-	  IncludeMacroDict = MacroDict,
-	  %% Process the header file (inc. any nested header files)
-	  {RevIncludeForms, IncludedMacroDict} =
-	      scan_and_parse(IncludeFileRemainingTextents,
-			     IncludeFilename, 1, [], IncludeMacroDict,
-			     IncludeSearchPath),
-	  %io:format("include file results = ~p~n", [R]),
-	  %% Restore the FILE macro in the NEW MacroDict (so we keep any macros defined in the header file)
-	  %%NMacroDict = dict:store('FILE', {[],CurrFilename}, IncludedMacroDict),
-	  NMacroDict = IncludedMacroDict,
-	  %% Continue with the original file
-	  scan_and_parse(NRemainingText, CurrFilename, NLine,
-			 RevIncludeForms ++ RevForms, NMacroDict,
-			 IncludeSearchPath);
-      done ->
-	  scan_and_parse([], CurrFilename, CurrLine, RevForms,
-			 MacroDict, IncludeSearchPath)
+        {tokens, NLine, NRemainingText, Toks} ->
+            {ok, Form} = erl_parse:parse_form(Toks),
+            scan_and_parse(NRemainingText, CurrFilename, NLine,
+                [Form | RevForms], MacroDict, IncludeSearchPath);
+        {macro, NLine, NRemainingText, NMacroDict} ->
+            scan_and_parse(NRemainingText, CurrFilename, NLine,
+                RevForms, NMacroDict, IncludeSearchPath);
+        {include, NLine, NRemainingText, IncludeFilename} ->
+            IncludeFileRemainingTextents =
+                read_include_file(IncludeFilename, IncludeSearchPath),
+            %%io:format("include file ~p contents: ~n~p~nRemainingText = ~p~n", [IncludeFilename,IncludeFileRemainingTextents, RemainingText]),
+            %% Modify the FILE macro to reflect the filename
+            %%IncludeMacroDict = dict:store('FILE', {[],IncludeFilename}, MacroDict),
+            IncludeMacroDict = MacroDict,
+            %% Process the header file (inc. any nested header files)
+            {RevIncludeForms, IncludedMacroDict} =
+                scan_and_parse(IncludeFileRemainingTextents,
+                    IncludeFilename, 1, [], IncludeMacroDict,
+                    IncludeSearchPath),
+            %io:format("include file results = ~p~n", [R]),
+            %% Restore the FILE macro in the NEW MacroDict (so we keep any macros defined in the header file)
+            %%NMacroDict = dict:store('FILE', {[],CurrFilename}, IncludedMacroDict),
+            NMacroDict = IncludedMacroDict,
+            %% Continue with the original file
+            scan_and_parse(NRemainingText, CurrFilename, NLine,
+                RevIncludeForms ++ RevForms, NMacroDict,
+                IncludeSearchPath);
+        done ->
+            scan_and_parse([], CurrFilename, CurrLine, RevForms,
+                MacroDict, IncludeSearchPath)
     end.
 
 scanner(Text, Line, MacroDict) ->
     case erl_scan:tokens([], Text, Line) of
-      {done, {ok, Toks, NLine}, LeftOverChars} ->
-	  case pre_proc(Toks, MacroDict) of
-	    {tokens, NToks} ->
-		{tokens, NLine, LeftOverChars, NToks};
-	    {macro, NMacroDict} ->
-		{macro, NLine, LeftOverChars, NMacroDict};
-	    {include, Filename} ->
-		{include, NLine, LeftOverChars, Filename}
-	  end;
-      {more, _Continuation} ->
-	  %% This is supposed to mean "term is not yet complete" (i.e. a '.' has
-	  %% not been reached yet).
-	  %% However, for some bizarre reason we also get this if there is a comment after the final '.' in a file.
-	  %% So we check to see if Text only consists of comments.
-	  case is_only_comments(Text) of
-	    true -> done;
-	    false -> throw({incomplete_term, Text, Line})
-	  end
+        {done, {ok, Toks, NLine}, LeftOverChars} ->
+            case pre_proc(Toks, MacroDict) of
+                {tokens, NToks} ->
+                    {tokens, NLine, LeftOverChars, NToks};
+                {macro, NMacroDict} ->
+                    {macro, NLine, LeftOverChars, NMacroDict};
+                {include, Filename} ->
+                    {include, NLine, LeftOverChars, Filename}
+            end;
+        {more, _Continuation} ->
+            %% This is supposed to mean "term is not yet complete" (i.e. a '.' has
+            %% not been reached yet).
+            %% However, for some bizarre reason we also get this if there is a comment after the final '.' in a file.
+            %% So we check to see if Text only consists of comments.
+            case is_only_comments(Text) of
+                true -> done;
+                false -> throw({incomplete_term, Text, Line})
+            end
     end.
 
 is_only_comments(Text) ->
@@ -173,24 +173,24 @@ is_only_comments(Text) ->
 is_only_comments([], _) -> true;
 is_only_comments([$\s | T], not_in_comment) ->
     is_only_comments(T,
-		     not_in_comment); % skipping whitspace outside of comment
+        not_in_comment); % skipping whitspace outside of comment
 is_only_comments([$\t | T], not_in_comment) ->
     is_only_comments(T,
-		     not_in_comment); % skipping whitspace outside of comment
+        not_in_comment); % skipping whitspace outside of comment
 is_only_comments([$\n | T], not_in_comment) ->
     is_only_comments(T,
-		     not_in_comment); % skipping whitspace outside of comment
+        not_in_comment); % skipping whitspace outside of comment
 is_only_comments([$% | T], not_in_comment) ->
     is_only_comments(T,
-		     in_comment);     % found start of a comment
+        in_comment);     % found start of a comment
 is_only_comments(_, not_in_comment) -> false;
 % found any significant char NOT in a comment
 is_only_comments([$\n | T], in_comment) ->
     is_only_comments(T,
-		     not_in_comment); % found end of a comment
+        not_in_comment); % found end of a comment
 is_only_comments([_ | T], in_comment) ->
     is_only_comments(T,
-		     in_comment).     % skipping over in-comment chars
+        in_comment).     % skipping over in-comment chars
 
 %%%## 'pre-proc'
 %%%
@@ -200,40 +200,40 @@ is_only_comments([_ | T], in_comment) ->
 %% -define(MACRO, something).
 %% -define(MACRO(VAR1,VARN),{stuff,VAR1,more,stuff,VARN,extra,stuff}).
 pre_proc([{'-', _}, {atom, _, define}, {'(', _},
-	  {_, _, Name}
-	  | DefToks],
-	 MacroDict) ->
+    {_, _, Name}
+    | DefToks],
+    MacroDict) ->
     false = dict:is_key(Name, MacroDict),
     case DefToks of
-      [{',', _} | Macro] ->
-	  {macro,
-	   dict:store(Name, {[], macro_body_def(Macro, [])},
-		      MacroDict)};
-      [{'(', _} | Macro] ->
-	  {macro,
-	   dict:store(Name, macro_params_body_def(Macro, []),
-		      MacroDict)}
+        [{',', _} | Macro] ->
+            {macro,
+                dict:store(Name, {[], macro_body_def(Macro, [])},
+                    MacroDict)};
+        [{'(', _} | Macro] ->
+            {macro,
+                dict:store(Name, macro_params_body_def(Macro, []),
+                    MacroDict)}
     end;
 pre_proc([{'-', _}, {atom, _, include}, {'(', _},
-	  {string, _, Filename}, {')', _}, {dot, _}],
-	 _MacroDict) ->
+    {string, _, Filename}, {')', _}, {dot, _}],
+    _MacroDict) ->
     {include, Filename};
 pre_proc(Toks, MacroDict) ->
     {tokens, subst_macros(Toks, MacroDict)}.
 
 macro_params_body_def([{')', _}, {',', _} | Toks],
-		      RevParams) ->
+    RevParams) ->
     {reverse(RevParams), macro_body_def(Toks, [])};
 macro_params_body_def([{var, _, Param} | Toks],
-		      RevParams) ->
+    RevParams) ->
     macro_params_body_def(Toks, [Param | RevParams]);
 macro_params_body_def([{',', _}, {var, _, Param}
-		       | Toks],
-		      RevParams) ->
+    | Toks],
+    RevParams) ->
     macro_params_body_def(Toks, [Param | RevParams]).
 
 macro_body_def([{')', _}, {dot, _}],
-	       RevMacroBodyToks) ->
+    RevMacroBodyToks) ->
     reverse(RevMacroBodyToks);
 macro_body_def([Tok | Toks], RevMacroBodyToks) ->
     macro_body_def(Toks, [Tok | RevMacroBodyToks]).
@@ -243,50 +243,50 @@ subst_macros(Toks, MacroDict) ->
 
 %% returns a reversed list of tokes
 subst_macros_rev([{'?', _}, {_, LineNum, 'LINE'}
-		  | Toks],
-		 MacroDict, RevOutToks) ->
+    | Toks],
+    MacroDict, RevOutToks) ->
     %% special-case for ?LINE, to avoid creating a new MacroDict for every line in the source file
     subst_macros_rev(Toks, MacroDict,
-		     [{integer, LineNum, LineNum}] ++ RevOutToks);
+        [{integer, LineNum, LineNum}] ++ RevOutToks);
 subst_macros_rev([{'?', _}, {_, _, Name},
-		  {'(', _} = Paren
-		  | Toks],
-		 MacroDict, RevOutToks) ->
+    {'(', _} = Paren
+    | Toks],
+    MacroDict, RevOutToks) ->
     case dict:fetch(Name, MacroDict) of
-      {[], MacroValue} ->
-	  %% This macro does not have any vars, so ignore the fact that the invocation is followed by "(...stuff"
-	  %% Recursively expand any macro calls inside this macro's value
-	  %% TODO: avoid infinite expansion due to circular references (even indirect ones)
-	  RevExpandedOtherMacrosToks =
-	      subst_macros_rev(MacroValue, MacroDict, []),
-	  subst_macros_rev([Paren | Toks], MacroDict,
-			   RevExpandedOtherMacrosToks ++ RevOutToks);
-      ParamsAndBody ->
-	  %% This macro does have vars.
-	  %% Collect all of the passe arguments, in an ordered list
-	  {NToks, Arguments} = subst_macros_get_args(Toks, []),
-	  %% Expand the varibles
-	  ExpandedParamsToks =
-	      subst_macros_subst_args_for_vars(ParamsAndBody,
-					       Arguments),
-	  %% Recursively expand any macro calls inside this macro's value
-	  %% TODO: avoid infinite expansion due to circular references (even indirect ones)
-	  RevExpandedOtherMacrosToks =
-	      subst_macros_rev(ExpandedParamsToks, MacroDict, []),
-	  subst_macros_rev(NToks, MacroDict,
-			   RevExpandedOtherMacrosToks ++ RevOutToks)
+        {[], MacroValue} ->
+            %% This macro does not have any vars, so ignore the fact that the invocation is followed by "(...stuff"
+            %% Recursively expand any macro calls inside this macro's value
+            %% TODO: avoid infinite expansion due to circular references (even indirect ones)
+            RevExpandedOtherMacrosToks =
+                subst_macros_rev(MacroValue, MacroDict, []),
+            subst_macros_rev([Paren | Toks], MacroDict,
+                RevExpandedOtherMacrosToks ++ RevOutToks);
+        ParamsAndBody ->
+            %% This macro does have vars.
+            %% Collect all of the passe arguments, in an ordered list
+            {NToks, Arguments} = subst_macros_get_args(Toks, []),
+            %% Expand the varibles
+            ExpandedParamsToks =
+                subst_macros_subst_args_for_vars(ParamsAndBody,
+                    Arguments),
+            %% Recursively expand any macro calls inside this macro's value
+            %% TODO: avoid infinite expansion due to circular references (even indirect ones)
+            RevExpandedOtherMacrosToks =
+                subst_macros_rev(ExpandedParamsToks, MacroDict, []),
+            subst_macros_rev(NToks, MacroDict,
+                RevExpandedOtherMacrosToks ++ RevOutToks)
     end;
 subst_macros_rev([{'?', _}, {_, _, Name} | Toks],
-		 MacroDict, RevOutToks) ->
+    MacroDict, RevOutToks) ->
     %% This macro invocation does not have arguments.
     %% Therefore the definition should not have parameters
     {[], MacroValue} = dict:fetch(Name, MacroDict),
     %% Recursively expand any macro calls inside this macro's value
     %% TODO: avoid infinite expansion due to circular references (even indirect ones)
     RevExpandedOtherMacrosToks =
-	subst_macros_rev(MacroValue, MacroDict, []),
+        subst_macros_rev(MacroValue, MacroDict, []),
     subst_macros_rev(Toks, MacroDict,
-		     RevExpandedOtherMacrosToks ++ RevOutToks);
+        RevExpandedOtherMacrosToks ++ RevOutToks);
 subst_macros_rev([Tok | Toks], MacroDict, RevOutToks) ->
     subst_macros_rev(Toks, MacroDict, [Tok | RevOutToks]);
 subst_macros_rev([], _MacroDict, RevOutToks) ->
@@ -295,33 +295,33 @@ subst_macros_rev([], _MacroDict, RevOutToks) ->
 subst_macros_get_args([{')', _} | Toks], RevArgs) ->
     {Toks, reverse(RevArgs)};
 subst_macros_get_args([{',', _}, {var, _, ArgName}
-		       | Toks],
-		      RevArgs) ->
+    | Toks],
+    RevArgs) ->
     subst_macros_get_args(Toks, [ArgName | RevArgs]);
 subst_macros_get_args([{var, _, ArgName} | Toks],
-		      RevArgs) ->
+    RevArgs) ->
     subst_macros_get_args(Toks, [ArgName | RevArgs]).
 
 subst_macros_subst_args_for_vars({[], BodyToks}, []) ->
     BodyToks;
 subst_macros_subst_args_for_vars({[Param | Params],
-				  BodyToks},
-				 [Arg | Args]) ->
+    BodyToks},
+    [Arg | Args]) ->
     NBodyToks = keyreplace(Param, 3, BodyToks,
-			   {var, 1, Arg}),
+        {var, 1, Arg}),
     subst_macros_subst_args_for_vars({Params, NBodyToks},
-				     Args).
+        Args).
 
 read_include_file(Filename, IncludeSearchPath) ->
     case file:path_open(IncludeSearchPath, Filename,
-			[read, raw, binary])
-	of
-      {ok, IoDevice, FullName} ->
-	  {ok, Data} = file:read(IoDevice,
-				 filelib:file_size(FullName)),
-	  file:close(IoDevice),
-	  binary_to_list(Data);
-      {error, Reason} ->
-	  throw({failed_to_read_include_file, Reason, Filename,
-		 IncludeSearchPath})
+        [read, raw, binary])
+    of
+        {ok, IoDevice, FullName} ->
+            {ok, Data} = file:read(IoDevice,
+                filelib:file_size(FullName)),
+            file:close(IoDevice),
+            binary_to_list(Data);
+        {error, Reason} ->
+            throw({failed_to_read_include_file, Reason, Filename,
+                IncludeSearchPath})
     end.

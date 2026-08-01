@@ -1,5 +1,4 @@
 #!/bin/bash
-
 HOSTNAME=`hostname`
-erl_call -n JingleNodes@$HOSTNAME -v -a 'init stop []'
-
+ERL_CALL=/usr/lib/erlang/bin/erl_call
+$ERL_CALL -n JingleNodes@$HOSTNAME -v -a 'init stop []'

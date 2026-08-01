@@ -27,8 +27,8 @@
 
 %% gen_event callbacks
 -export([code_change/3, handle_call/2, handle_event/2,
-	 handle_info/2, init/1, reopen_log/0, rotate_log/1,
-	 terminate/2]).
+    handle_info/2, init/1, reopen_log/0, rotate_log/1,
+    terminate/2]).
 
 -record(state, {fd, file}).
 
@@ -43,8 +43,8 @@
 %%----------------------------------------------------------------------
 init(File) ->
     case file:open(File, [append, raw]) of
-      {ok, Fd} -> {ok, #state{fd = Fd, file = File}};
-      Error -> Error
+        {ok, Fd} -> {ok, #state{fd = Fd, file = File}};
+        Error -> Error
     end.
 
 %%----------------------------------------------------------------------
@@ -55,7 +55,7 @@ init(File) ->
 %%----------------------------------------------------------------------
 handle_event(Event, State) ->
     write_event(State#state.fd,
-		{erlang:localtime(), Event}),
+        {erlang:localtime(), Event}),
     {ok, State}.
 
 %%----------------------------------------------------------------------
@@ -79,12 +79,12 @@ handle_info({emulator, _GL, reopen}, State) ->
     file:close(State#state.fd),
     rotate_log(State#state.file),
     case file:open(State#state.file, [append, raw]) of
-      {ok, Fd} -> {ok, State#state{fd = Fd}};
-      Error -> Error
+        {ok, Fd} -> {ok, State#state{fd = Fd}};
+        Error -> Error
     end;
 handle_info({emulator, GL, Chars}, State) ->
     write_event(State#state.fd,
-		{erlang:localtime(), {emulator, GL, Chars}}),
+        {erlang:localtime(), {emulator, GL, Chars}}),
     {ok, State};
 handle_info(_Info, State) -> {ok, State}.
 
@@ -106,62 +106,62 @@ reopen_log() ->
 
 % Copied from erlang_logger_file_h.erl
 write_event(Fd,
-	    {Time, {error, _GL, {Pid, Format, Args}}}) ->
+    {Time, {error, _GL, {Pid, Format, Args}}}) ->
     T = write_time(Time),
     case catch io_lib:format(add_node(Format, Pid), Args) of
-      S when is_list(S) ->
-	  file:write(Fd, io_lib:format(T ++ S, []));
-      _ ->
-	  F = add_node("ERROR: ~p - ~p~n", Pid),
-	  file:write(Fd, io_lib:format(T ++ F, [Format, Args]))
+        S when is_list(S) ->
+            file:write(Fd, io_lib:format(T ++ S, []));
+        _ ->
+            F = add_node("ERROR: ~p - ~p~n", Pid),
+            file:write(Fd, io_lib:format(T ++ F, [Format, Args]))
     end;
 write_event(Fd, {Time, {emulator, _GL, Chars}}) ->
     T = write_time(Time),
     case catch io_lib:format(Chars, []) of
-      S when is_list(S) ->
-	  file:write(Fd, io_lib:format(T ++ S, []));
-      _ ->
-	  file:write(Fd,
-		     io_lib:format(T ++ "ERROR: ~p ~n", [Chars]))
+        S when is_list(S) ->
+            file:write(Fd, io_lib:format(T ++ S, []));
+        _ ->
+            file:write(Fd,
+                io_lib:format(T ++ "ERROR: ~p ~n", [Chars]))
     end;
 write_event(Fd, {Time, {info, _GL, {Pid, Info, _}}}) ->
     T = write_time(Time),
     file:write(Fd,
-	       io_lib:format(T ++ add_node("~p~n", Pid), [Info]));
+        io_lib:format(T ++ add_node("~p~n", Pid), [Info]));
 write_event(Fd,
-	    {Time, {error_report, _GL, {Pid, std_error, Rep}}}) ->
+    {Time, {error_report, _GL, {Pid, std_error, Rep}}}) ->
     T = write_time(Time),
     S = format_report(Rep),
     file:write(Fd,
-	       io_lib:format(T ++ S ++ add_node("", Pid), []));
+        io_lib:format(T ++ S ++ add_node("", Pid), []));
 write_event(Fd,
-	    {Time, {info_report, _GL, {Pid, std_info, Rep}}}) ->
+    {Time, {info_report, _GL, {Pid, std_info, Rep}}}) ->
     T = write_time(Time, "INFO REPORT"),
     S = format_report(Rep),
     file:write(Fd,
-	       io_lib:format(T ++ S ++ add_node("", Pid), []));
+        io_lib:format(T ++ S ++ add_node("", Pid), []));
 write_event(Fd,
-	    {Time, {info_msg, _GL, {Pid, Format, Args}}}) ->
+    {Time, {info_msg, _GL, {Pid, Format, Args}}}) ->
     T = write_time(Time, "INFO REPORT"),
     case catch io_lib:format(add_node(Format, Pid), Args) of
-      S when is_list(S) ->
-	  file:write(Fd, io_lib:format(T ++ S, []));
-      _ ->
-	  F = add_node("ERROR: ~p - ~p~n", Pid),
-	  file:write(Fd, io_lib:format(T ++ F, [Format, Args]))
+        S when is_list(S) ->
+            file:write(Fd, io_lib:format(T ++ S, []));
+        _ ->
+            F = add_node("ERROR: ~p - ~p~n", Pid),
+            file:write(Fd, io_lib:format(T ++ F, [Format, Args]))
     end;
 write_event(_, _) -> ok.
 
 format_report(Rep) when is_list(Rep) ->
     case string_p(Rep) of
-      true -> io_lib:format("~s~n", [Rep]);
-      _ -> format_rep(Rep)
+        true -> io_lib:format("~s~n", [Rep]);
+        _ -> format_rep(Rep)
     end;
 format_report(Rep) -> io_lib:format("~p~n", [Rep]).
 
 format_rep([{Tag, Data} | Rep]) ->
     io_lib:format("    ~p: ~p~n", [Tag, Data]) ++
-      format_rep(Rep);
+    format_rep(Rep);
 format_rep([Other | Rep]) ->
     io_lib:format("    ~p~n", [Other]) ++ format_rep(Rep);
 format_rep(_) -> [].
@@ -187,8 +187,8 @@ string_p1([$\f | T]) -> string_p1(T);
 string_p1([$\e | T]) -> string_p1(T);
 string_p1([H | T]) when is_list(H) ->
     case string_p1(H) of
-      true -> string_p1(T);
-      _ -> false
+        true -> string_p1(T);
+        _ -> false
     end;
 string_p1([]) -> true;
 string_p1(_) -> false.
@@ -197,8 +197,8 @@ write_time(Time) -> write_time(Time, "ERROR REPORT").
 
 write_time({{Y, Mo, D}, {H, Mi, S}}, Type) ->
     io_lib:format("~n=~s==== ~w-~.2.0w-~.2.0w ~.2.0w:~.2.0w:~.2."
-		  "0w ===~n",
-		  [Type, Y, Mo, D, H, Mi, S]).
+    "0w ===~n",
+        [Type, Y, Mo, D, H, Mi, S]).
 
 %% @doc Rename the log file if exists, to "*-old.log".
 %% This is needed in systems when the file must be closed before rotation (Windows).
@@ -207,9 +207,9 @@ write_time({{Y, Mo, D}, {H, Mi, S}}, Type) ->
 %% @spec (Filename::string()) -> ok
 rotate_log(Filename) ->
     case file:read_file_info(Filename) of
-      {ok, _FileInfo} ->
-	  RotationName = filename:rootname(Filename),
-	  file:rename(Filename, [RotationName, "-old.log"]),
-	  ok;
-      {error, _Reason} -> ok
+        {ok, _FileInfo} ->
+            RotationName = filename:rootname(Filename),
+            file:rename(Filename, [RotationName, "-old.log"]),
+            ok;
+        {error, _Reason} -> ok
     end.

@@ -53,7 +53,7 @@ init([]) ->
     Type = worker,
 
     AChild = {jn_component, {jn_component, start_link, []},
-	      Restart, Shutdown, Type, [jn_component]},
+        Restart, Shutdown, Type, [jn_component]},
 
     %%io:format("Application Restart Policy: ~p~n",[Restart]),
 
